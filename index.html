@@ -86,7 +86,7 @@ table{color:#c7d3df}td:last-child{color:#bff1ff}
 </style></head><body>
 <canvas id="c"></canvas><div id="ui"></div>
 <script>
-const SKVER='v1.23.4';
+const SKVER='v1.23.5';
 const LSP='sbm_',LS={getItem:k=>localStorage.getItem(LSP+k),setItem:(k,v)=>localStorage.setItem(LSP+k,v),removeItem:k=>localStorage.removeItem(LSP+k),keys:()=>Object.keys(localStorage).filter(k=>k.startsWith(LSP)).map(k=>k.slice(LSP.length)),clear:()=>LS.keys().forEach(k=>localStorage.removeItem(LSP+k))};
 
 const C=document.getElementById('c');let X=C.getContext('2d');const UI=document.getElementById('ui');
@@ -5265,12 +5265,12 @@ function x19shouldDrop(w,t,force){if(force||(w>0&&w%50===0))return 1;if(w>0&&w%5
 function x19rollDrop(w,t){const SL=(typeof x19SLnow==='function'?x19SLnow():X19SL);const sl=SL[(Math.random()*SL.length)|0][0],typ=(Math.random()*3)|0,r=x19rarity(w,t);return x19mk(sl,typ,r,0)}
 function x19tryDrop(e){try{const s=st;if(!s||s.raid)return;const w=s.wave|0,t=s.tier||1;if(s._gDropW===w)return;if(!x19shouldDrop(w,t,0))return;s._gDropW=w;const it=x19rollDrop(w,t);x19spawnLoot(e?e.x:s.k.x,e?e.y:(s.k.y-40),it,3+it.r)}catch(x){console.error(x)}}
 function x19spawnLoot(x,y,it,scrap){const s=st;if(!s)return;s.gLoot=s.gLoot||[];s.gLoot.push({x,y,z:18,vz:rnd(50,80),vx:rnd(-40,40),vy:rnd(-20,20),it,scrap:scrap|0,f:Math.random()*8,tk:0})}
-function x19collect(L){const g=x19gear();if(L.scrap)g.scrap=(g.scrap||0)+L.scrap;if(L.it){if(g.inv.length>=80){const p=x19salvPts(L.it);try{if(meta.art){meta.art.seen=(meta.art.seen||0)+p}}catch(e){}toast('Inventory full — salvaged for 🛸'+p,1)}else{g.inv.push(L.it);toast((typeof x19SLall==='function'?x19SLall():X19SL).find(z=>z[0]===L.it.sl)[1]+' '+x19sn(L.it),1);try{x19autoMerge()}catch(e){}}}saveMeta();try{Snd.sfx('coin')}catch(e){}}
+function x19collect(L){const g=x19gear();if(L.scrap)g.scrap=(g.scrap||0)+L.scrap;if(L.it){if(g.inv.length>=80){const p=x19salvPts(L.it);try{if(meta.art){x1235add(p)}}catch(e){}toast('Inventory full — salvaged for 🛸'+p,1)}else{g.inv.push(L.it);toast((typeof x19SLall==='function'?x19SLall():X19SL).find(z=>z[0]===L.it.sl)[1]+' '+x19sn(L.it),1);try{x19autoMerge()}catch(e){}}}saveMeta();try{Snd.sfx('coin')}catch(e){}}
 function x19salvPts(it){if(!it)return 0;const t=x121t(it);return Math.max(1,Math.round(2*Math.pow(1.55,Math.min(t,12)))+2*Math.max(0,t-12),it.sp0|0)}
 function x19salvScrap(it){const t=x121t(it);return Math.round(4*(Math.min(t,12)+1)+Math.max(0,t-12))}
 function x19starCost(it){const t=x121t(it);return{g:Math.round(25*Math.pow(t+1,1.8)),sc:Math.round(6*Math.pow(t+1,1.3))}}
 function x19starUp(it){if(!it)return 0;const c=x19starCost(it),g=x19gear();if((meta.gems||0)<c.g||(g.scrap||0)<c.sc)return 0;meta.gems-=c.g;g.scrap-=c.sc;x121setT(it,x121t(it)+1);saveMeta();x19flash=1;try{x19hpSync()}catch(e){}return 1}
-function x19salvage(id){const g=x19gear(),it=x19it(id);if(!it||it.lk)return 0;if(Object.values(g.eq).includes(id))return 0;const p=x19salvPts(it),sc=x19salvScrap(it);g.inv=g.inv.filter(x=>x.id!==id);g.scrap=(g.scrap||0)+sc;try{meta.art=meta.art||{a:{},seen:0};meta.art.seen=(meta.art.seen||0)+p}catch(e){}saveMeta();return p}
+function x19salvage(id){const g=x19gear(),it=x19it(id);if(!it||it.lk)return 0;if(Object.values(g.eq).includes(id))return 0;const p=x19salvPts(it),sc=x19salvScrap(it);g.inv=g.inv.filter(x=>x.id!==id);g.scrap=(g.scrap||0)+sc;try{meta.art=meta.art||{a:{},seen:0};x1235add(p)}catch(e){}saveMeta();return p}
 function x19equip(id){const g=x19gear(),it=x19it(id);if(!it)return 0;const cur=g.eq[it.sl];g.eq[it.sl]=id;saveMeta();x19flash=1;try{x19hpSync()}catch(e){}return 1}
 function x19uneq(sl){const g=x19gear();if(!g.eq[sl])return 0;g.eq[sl]=null;saveMeta();x19flash=1;try{x19hpSync()}catch(e){}return 1}
 function x19lock(id){const it=x19it(id);if(!it)return 0;it.lk=it.lk?0:1;saveMeta();return 1}
@@ -6709,5 +6709,28 @@ UI.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[dat
 .afhd{display:block;width:100%;margin:8px 0 4px;text-align:left;font-size:16px}.afhd .afx{font-size:11px;opacity:.7;font-weight:600}
 .afsec{border-left:3px solid #ffd25e;padding-left:6px;margin:0 0 8px}.afsec .acard,.afsec .x123r{box-shadow:0 0 10px #ffd25e33}
 .afhint{text-align:center;font-size:13px;opacity:.8;margin:6px 0}.afq{margin-top:4px}`;document.head.appendChild(c)}
+
+// ===== v1.23.5: artifact-point ledger. Fixes "tier 2 wave 3000 paid nothing".
+// Root cause: PGat() returned max(formula, meta.art.seen) and the multipliers (Relic Analysis lifetime upgrade, Trinity
+// Echo of Stars, mastery) were applied as seen+(total-seen)*mult. artCheck() then stored the MULTIPLIED total in `seen`,
+// which sat above the plain formula, so further waves (any tier) earned nothing until the formula caught up with that
+// inflated number. Net effect: multipliers were only a loan, and gear salvage did the same thing. New rule: keep the plain
+// formula peak (rp) and an additive ledger of bonus points (ex); total = floor(rp+ex). Every new raw point pays x multiplier
+// immediately, salvage adds straight to the ledger, nothing is ever lowered. No back-payment: an existing save keeps exactly its current total.
+const X1235={hold:0};
+function x1235raw(){const b=Math.max(best,(st&&(st.tier||1)===1&&st.clr)||0);return Math.floor(b/50)+Math.floor(PGP.artQ*Math.pow(b/PGP.artB,PGP.artE))+TAP()}
+function x1235mult(){let m=1;try{m*=x18apGn()}catch(e){}try{m*=1+.05*triL('ec')}catch(e){}return m>=1&&isFinite(m)?m:1}
+function x1235sync(){const A=meta&&(meta.art=meta.art||{a:{}});if(!A)return 0;
+ try{if(meta.gear&&meta.gear.v!==121)x19gear()}catch(e){}
+ if(X1235.hold&&A.v!==2)return A.seen||0; // best is temporarily raised while a tier run is processed; migrate later
+ const raw=x1235raw(),M=x1235mult();let dirty=0;
+ if(A.v!==2){ // one-time migration of an existing save: starts from exactly the total it already shows
+  const S=A.seen||0;A.v=2;A.rp=raw;A.ex=S>=raw?S-raw:S+(raw-S)*M*(1+(A.ap121>0?A.ap121:0))-raw; // = exactly the total the old rule showed at this moment: no payback, no clawback
+  delete A.ap121;dirty=1}
+ else if(!X1235.hold&&raw>A.rp){let m=M;if(A.ap121>0){m*=1+A.ap121;delete A.ap121}A.ex+=(raw-A.rp)*(m-1);A.rp=raw;dirty=1}
+ return Math.max(Math.floor(A.rp+A.ex+1e-9),A.seen||0)} // `seen` stays a floor (it only ever holds a total this ledger already reported), so nothing can drop
+function x1235add(p){const A=meta&&(meta.art=meta.art||{a:{}});if(!A)return;x1235sync();A.ex+=p}
+PGat=function(){try{return x1235sync()}catch(e){console.error(e);return 0}};
+{const _w=waveDone;waveDone=function(w){const t=st&&(st.tier||1)>1;if(t)X1235.hold=1;let r;try{r=_w.apply(this,arguments)}finally{X1235.hold=0}try{if(meta&&st&&!st.ended)artCheck()}catch(e){console.error(e)}return r}}
 
 </script></body></html>
