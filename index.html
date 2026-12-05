@@ -86,7 +86,7 @@ table{color:#c7d3df}td:last-child{color:#bff1ff}
 </style></head><body>
 <canvas id="c"></canvas><div id="ui"></div>
 <script>
-const SKVER='v1.24';
+const SKVER='v1.24.1';
 const LSP='sbm_',LS={getItem:k=>localStorage.getItem(LSP+k),setItem:(k,v)=>localStorage.setItem(LSP+k,v),removeItem:k=>localStorage.removeItem(LSP+k),keys:()=>Object.keys(localStorage).filter(k=>k.startsWith(LSP)).map(k=>k.slice(LSP.length)),clear:()=>LS.keys().forEach(k=>localStorage.removeItem(LSP+k))};
 
 const C=document.getElementById('c');let X=C.getContext('2d');const UI=document.getElementById('ui');
@@ -7011,5 +7011,28 @@ function evoAutoPrompt(){try{if(document.querySelector('.evov,.x1231ov'))return;
 @keyframes evspin{to{transform:rotate(360deg)}}@keyframes evpop{0%{transform:scale(.2);filter:brightness(6)}60%{filter:brightness(2)}100%{transform:none;filter:none}}
 .evflash{position:fixed;inset:0;z-index:100080;pointer-events:none;background:radial-gradient(circle,#fff 0%,#fff 40%,rgba(255,255,255,.6) 100%);animation:evfl 1.3s ease-out forwards}
 @keyframes evfl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}`;document.head.appendChild(c)}
+
+
+// ===== v1.24.1 PICTURE-IN-PICTURE ON THE MAIN PAUSE SCREEN.
+// The button used to live only on the Settings tab of the pause menu (under Performance).
+// It now sits under the "Paused" heading, above the tabs, as a full-width 48px+ thumb target
+// on every pause tab. The Settings copy is removed so it is not redundant. Same data-id="pip"
+// and PIP.toggle() as before; PIP.ui() refreshes the pause menu on any tab, not only Settings.
+function pipPauseBtn(){try{if(state!=='pause'||!UI)return;const pn=UI.querySelector('.pn');if(!pn)return;
+  pn.querySelectorAll('.setp [data-id="pip"], .tbody [data-id="pip"]').forEach(b=>{const n=b.nextElementSibling;if(n&&(n.tagName==='P'||n.classList.contains('piphelp')))n.remove();b.remove()});
+  const on=!!PIP.on,sup=typeof PIP.sup==='function'&&PIP.sup(),bad=!!(PIP.bad&&!on);
+  let lab='🖼️ Picture-in-Picture: '+(on?'ON':'OFF'), help='Game keeps running in a floating window while you use other apps.';
+  if(bad){lab='🖼️ Picture-in-Picture: not working here';try{if(/iP(hone|ad|od)/.test(navigator.userAgent||''))lab+=' — try Safari'}catch(e){}help='Last error: '+(PIP.err||'unknown')+'.'+(typeof PIP.hint==='function'?PIP.hint():'')}
+  else if(!sup){lab='🖼️ Picture-in-Picture: not available here';help='This browser does not support Picture-in-Picture for the game.'+(typeof PIP.hint==='function'?PIP.hint():'')}
+  let wrap=pn.querySelector(':scope > .pipwrap');
+  if(!wrap){wrap=document.createElement('div');wrap.className='pipwrap';const tabs=pn.querySelector('.tabs'),h1=pn.querySelector('h1');if(tabs)tabs.before(wrap);else if(h1)h1.after(wrap);else pn.prepend(wrap)}
+  wrap.innerHTML=`<button class="b pipbtn ${on?'g on':'n'}" data-id="pip" style="min-height:48px;font-size:18px;padding:14px 10px;margin:8px 0 2px">${lab}</button><p class="piphelp">${help}</p>`}catch(e){console.error(e)}}
+{const _sb=setBody;setBody=function(){const r=_sb.apply(this,arguments);try{if(typeof r==='string'){const d=document.createElement('div');d.innerHTML=r;d.querySelectorAll('[data-id="pip"]').forEach(b=>{const n=b.nextElementSibling;if(n&&n.tagName==='P')n.remove();b.remove()});return d.innerHTML}}catch(e){}return r}}
+{const _rm=renderMenu;renderMenu=function(){const r=_rm.apply(this,arguments);try{pipPauseBtn()}catch(e){console.error(e)}return r}}
+{const _ui=PIP.ui.bind(PIP);PIP.ui=function(){if(state==='pause'){const sc=(()=>{try{return (UI.querySelector('.tbody')||UI.querySelector('.pn')||{}).scrollTop||0}catch(e){return 0}})();renderMenu();try{const el=UI.querySelector('.tbody')||UI.querySelector('.pn');if(el)el.scrollTop=sc}catch(e){}}else _ui()}}
+{const c=document.createElement('style');c.id='pip1241css';c.textContent=`
+.pipwrap{width:100%;margin:0}.piphelp{font-size:12px;font-weight:700;opacity:.85;margin:2px 6px 8px;line-height:1.35;color:#e8f0ff}
+.pipbtn{min-height:48px!important;font-size:18px!important;padding:14px 10px!important;background:linear-gradient(#6aa0ff,#2a5ad9 55%,#1638a0)!important;box-shadow:0 6px 0 #0c2268,0 10px 16px #0006!important;border-color:#d6e6ff!important;text-shadow:0 2px 0 #0c2268!important}
+.pipbtn.g,.pipbtn.on{background:linear-gradient(#8dff6a,#2fd14a 55%,#14a032)!important;box-shadow:0 6px 0 #0b6b22,0 10px 16px #0006!important;border-color:#fff!important;text-shadow:0 2px 0 #0b6b22!important}`;document.head.appendChild(c)}
 
 </script></body></html>
