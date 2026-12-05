@@ -86,7 +86,7 @@ table{color:#c7d3df}td:last-child{color:#bff1ff}
 </style></head><body>
 <canvas id="c"></canvas><div id="ui"></div>
 <script>
-const SKVER='v1.24.1';
+const SKVER='v1.25';
 const LSP='sbm_',LS={getItem:k=>localStorage.getItem(LSP+k),setItem:(k,v)=>localStorage.setItem(LSP+k,v),removeItem:k=>localStorage.removeItem(LSP+k),keys:()=>Object.keys(localStorage).filter(k=>k.startsWith(LSP)).map(k=>k.slice(LSP.length)),clear:()=>LS.keys().forEach(k=>localStorage.removeItem(LSP+k))};
 
 const C=document.getElementById('c');let X=C.getContext('2d');const UI=document.getElementById('ui');
@@ -7034,5 +7034,174 @@ function pipPauseBtn(){try{if(state!=='pause'||!UI)return;const pn=UI.querySelec
 .pipwrap{width:100%;margin:0}.piphelp{font-size:12px;font-weight:700;opacity:.85;margin:2px 6px 8px;line-height:1.35;color:#e8f0ff}
 .pipbtn{min-height:48px!important;font-size:18px!important;padding:14px 10px!important;background:linear-gradient(#6aa0ff,#2a5ad9 55%,#1638a0)!important;box-shadow:0 6px 0 #0c2268,0 10px 16px #0006!important;border-color:#d6e6ff!important;text-shadow:0 2px 0 #0c2268!important}
 .pipbtn.g,.pipbtn.on{background:linear-gradient(#8dff6a,#2fd14a 55%,#14a032)!important;box-shadow:0 6px 0 #0b6b22,0 10px 16px #0006!important;border-color:#fff!important;text-shadow:0 2px 0 #0b6b22!important}`;document.head.appendChild(c)}
+
+
+// ===== v1.25 MENU UX PASS: shorter wording, consistent hierarchy, denser layout on every menu.
+// Presentation only. No game logic, balance, save keys or handlers change. A post-pass runs after
+// any menu renders (MutationObserver = same task, no flicker) and is idempotent (data-ux marks).
+// Long explanations stay available behind a small ⓘ toggle; numbers read "now → next".
+const UXV=1;
+function uxEsc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
+// ---- intro / explanation paragraphs: short line + ⓘ that reveals the original text
+const UXP=[
+ [/^One pet walks with the King/,'1 pet walks with the King · others give 25% · level with 🍪 treats from bosses'],
+ [/^Robot heroes fight from the Ark wall/,'Heroes guard the wall · upgrade between runs · bosses drop ⬢ shards'],
+ [/^Alien tech — recovered by surviving waves/,'Earned by surviving waves'],
+ [/^Permanent upgrades for every run/,'Permanent upgrades for every run'],
+ [/^Three slots, always open/,'3 save slots · 1 class each'],
+ [/^Copy a transfer code/,'Move all slots to another device · no account needed'],
+ [/^Account-wide\. Trinity Shards/,'All 3 Kings must reach a gate · relics power every slot'],
+ [/^This ends the run the same way as a defeat/,'Ends now like a defeat. You keep crystals for cleared waves, artifact points, shards and records. Can’t be undone.'],
+ [/^Are you sure\? \(Tip: use 💾 Save/,'Run progress is lost and no crystals are paid. Tip: 💾 Save & Exit keeps the run.'],
+ [/^This permanently deletes ALL progress in this slot/,'Deletes ALL progress in this slot (crystals, Armory, best wave, stats, run). The class stays. Can’t be undone.'],
+ [/^Game keeps running in a floating window/,'Keeps playing in a floating window'],
+ [/^Heroes fire ultimates on their own/,'Heroes fire ultimates by themselves (boss or big crowd). Round buttons still work.'],
+ [/^Babies give no King buffs yet/,'Babies give no King buffs yet.'],
+ [/^Conquer an alien hive at every 50-wave rift/,'Beat the hive at each 50-wave rift for its trophy: a lifetime bonus + Bane damage. Win again to upgrade.'],
+ [/^How stars are earned/,'★ Stars (max 100) come from raids · medals Bronze 1 → Ascended 100']];
+function uxCollapse(el,short){if(!el||el.dataset.ux)return;el.dataset.ux='1';const k=el.querySelector(':scope>.k');const pre=k?k.outerHTML:'';if(k)k.remove();const full=el.innerHTML,ft=el.textContent.trim();if(ft===short||ft.length<=short.length+6){if(k)el.prepend(k);return}
+ el.classList.add('uxc');el.innerHTML=pre+`<span class="uxs">${uxEsc(short)}</span><button type="button" class="uxi" aria-label="More info" aria-expanded="false">ⓘ</button><span class="uxf" hidden>${full}</span>`}
+// ---- word-level shortening on buttons / labels (text nodes only)
+const UXT=[
+ [/^(\S+ )?Save & Exit to Title$/,'$1Save & Exit'],[/^(\S+ )?End Run & Keep Rewards$/,'$1End Run'],[/^(\S+ ?)?Abandon Run & Quit$/,'$1Abandon'],
+ [/^Yes, end run & keep rewards$/,'End run, keep rewards'],[/^Yes, abandon run$/,'Abandon run'],[/^Yes, delete everything$/,'Delete everything'],[/^Yes, new run$/,'Start new run'],
+ [/ · exact pet stats$/,' · stats'],[/^(\S+ )?End Run & Keep Rewards\?$/,'$1End run?'],
+ [/^Run payout (.*) \(paid when the run ends\)$/,'Payout $1 · paid at run end'],
+ [/ · 1 per 50 waves completed \(higher tiers earn more\)$/,' · +1 per 50 waves'],
+ [/^3–16 letters, numbers, spaces, _ \. -$/,'3–16 chars: letters, numbers, space _ . -']];
+function uxText(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const a=[];let n;while(n=w.nextNode())a.push(n);
+ for(const t of a){const v=t.nodeValue,s=v.trim();if(!s||s.length>140)continue;for(const[r,rep]of UXT){if(r.test(s)){const nv=s.replace(r,rep);if(nv!==s)t.nodeValue=v.replace(s,nv);break}}}}
+// ---- "now → next" merge for two phrases that differ only in numbers
+function uxMerge(a,b){a=String(a).trim();b=String(b).trim();if(a===b)return a;const A=a.split(' · '),B=b.split(' · ');if(A.length!==B.length)return uxEsc(a)+' → '+uxEsc(b);
+ return A.map((x,i)=>{const y=B[i];if(x===y)return uxEsc(x);const X=x.split(' '),Y=y.split(' ');if(X.length!==Y.length)return uxEsc(x)+' → '+uxEsc(y);return X.map((u,j)=>u===Y[j]?uxEsc(u):'<span class="uxn">'+uxEsc(u)+'</span>→<span class="uxup">'+uxEsc(Y[j])+'</span>').join(' ')}).join(' · ')}
+// ---- Armory rows: "Label +now% → +next%" and "Lv a/b" on one line
+function uxArmRow(row){if(row.dataset.ux)return;row.dataset.ux='1';const sm=[...row.querySelectorAll(':scope>.tx>small')];if(sm.length<2)return;
+ const l1=sm[0].textContent.trim(),l2=sm[sm.length-1].textContent.trim(),m2=l2.match(/^Lv ([\d,]+(?:\/[\d,]+| · no cap))(?: · next: (.+))?$/);if(!m2)return;
+ const seg=l1.split(' · '),now=seg[0],rest=seg.slice(1).join(' · ');let main=now;
+ if(m2[2]){const nx=m2[2].split(' · ')[0],mm=now.match(/^(.*?)\s*([+\-×x]?[\d.,]+%?[a-z/]*)$/),mn=nx.match(/^(.*?)\s*([+\-×x]?[\d.,]+%?[a-z/]*)$/);
+  if(mm&&mn&&mm[1]===mn[1])main=uxEsc(mm[1])+' <span class="uxn">'+uxEsc(mm[2])+'</span> → <span class="uxup">'+uxEsc(mn[2])+'</span>';else main=uxMerge(now,nx)}else main=uxEsc(now)+' <span class="uxmax">MAX</span>';
+ sm[0].innerHTML=main+' <span class="uxlv">· Lv '+m2[1]+'</span>';sm[0].classList.add('uxline');if(rest){const L=sm[sm.length-1];L.classList.add('uxsub');if(rest.length>64){const ps=rest.split(' · ');const sh=ps.filter(x=>/Mastery/.test(x)).join(' · ')||(ps[0].length>48?ps[0].slice(0,46)+'…':ps[0]);L.classList.add('uxc');L.innerHTML='<span class="uxs">'+uxEsc(sh)+'</span><button type="button" class="uxi" aria-label="More info" aria-expanded="false">ⓘ</button><span class="uxf" hidden>'+uxEsc(rest)+'</span>'}else L.textContent=rest}else sm[sm.length-1].remove()}
+if(typeof armRowHTML==='function'){const _ar=armRowHTML;armRowHTML=function(){const h=_ar.apply(this,arguments);try{const d=document.createElement('div');d.innerHTML=h;const r=d.firstElementChild;if(r){uxArmRow(r);return r.outerHTML}}catch(e){}return h}}
+if(typeof armFit==='function'){armFit=function(){try{const rows=UI.querySelectorAll('.arow:not(.arow-m)');const host=rows[0]?rows[0].parentElement:UI.querySelector('.pn');if(!host)return;
+ const w=Math.round(host.clientWidth);if(w!==AFIT.w||AFIT.ux!==UXV){AFIT.w=w;AFIT.h=0;AFIT.ux=UXV}
+ const cs=getComputedStyle(host),rw=rows[0]?rows[0].getBoundingClientRect().width:host.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);const box=document.createElement('div');box.style.cssText='position:absolute;left:0;top:0;width:'+rw+'px;visibility:hidden;pointer-events:none';if(cs.position==='static')host.style.position='relative';
+ let h='';for(const a of ARM){const l=mlR(a[0]);const ls=[...new Set([l,l+1,l+10,l+100,l+1000,a[4]<1e9?a[4]:l+10000].map(x=>Math.min(a[4],x)))];for(const x of ls)h+=armRowHTML(a,x)}box.innerHTML=h;host.appendChild(box);
+ let m=58;for(const r of box.children)m=Math.max(m,Math.ceil(r.getBoundingClientRect().height));box.remove();
+ if(m>AFIT.h)AFIT.h=m+6;UI.style.setProperty('--arh',AFIT.h+'px')}catch(e){}}}
+// ---- Artifact cards: description behind ⓘ, Now/Next merged, star/rarity rows on one line
+function uxArtCard(c){if(c.dataset.ux)return;c.dataset.ux='1';const tx=c.querySelector(':scope>.tx');if(!tx)return;const sm=[...tx.querySelectorAll(':scope>small')];
+ const nw=sm.find(x=>/^Now: /.test(x.textContent.trim())),nx=sm.find(x=>/^Next: /.test(x.textContent.trim()));
+ const desc=sm.find(x=>x!==nw&&x!==nx&&x.textContent.trim().length>30);
+ if(nw){const a=nw.textContent.trim().replace(/^Now: /,'');if(nx){const b=nx.textContent.trim().replace(/^Next: /,'');nw.innerHTML=uxMerge(a,b);nx.remove()}else nw.textContent=a;nw.classList.add('uxline');nw.removeAttribute('style')}
+ if(desc){desc.classList.add('uxdesc');desc.hidden=true;const bt=tx.querySelector(':scope>b');if(bt&&!bt.querySelector('.uxi'))bt.insertAdjacentHTML('beforeend','<button type="button" class="uxi uxd" aria-label="What it does" aria-expanded="false">ⓘ</button>')}
+ const rr=document.createElement('div');rr.className='uxrar';tx.querySelectorAll(':scope>.ast,:scope>.myst,:scope>.ascs').forEach(x=>rr.appendChild(x));if(rr.children.length){const b=tx.querySelector(':scope>b');if(b)b.after(rr);else tx.prepend(rr)}}
+// ---- Pet Bay cards
+function uxPetRow(row){if(row.dataset.ux)return;row.dataset.ux='1';const tx=row.querySelector('.tx');if(!tx)return;
+ tx.querySelectorAll(':scope>small').forEach(s=>{const t=s.textContent.trim();let m;
+  if(m=t.match(/^.*?· Lv ([\d,]+)\/([\d,]+) · power ×([\d.,]+)(?: · grows every level)?$/)){const pw=parseFloat(m[3].replace(/,/g,''));s.textContent='Lv '+m[1]+'/'+m[2]+' · power ×'+(pw>=100?Math.round(pw):pw.toFixed(1));s.classList.add('uxline');return}
+  if(s.classList.contains('evst')){let h=s.innerHTML;
+   h=h.replace(/^🧬 Baby · <b>Ready to evolve into (.+?)!<\/b>$/,'🧬 <b>Ready → $1!</b>')
+      .replace(/^🧬 Baby · (.+?): (.+)$/,(x,n,req)=>'🧬 → '+n+': '+req.replace(/Pet maxed \(Lv ([\d,]+)\) \(now Lv ([\d,]+)\)/,'Lv $1 (now $2)').replace(/Every slot's Tier-1 best ≥ wave ([\d,]+) \(now ([\d,]+)\)/,'T1 wave $1 (now $2)'))
+      .replace(/^🧬 (Evolved|Final form) · Evo Rank (\d+) · ×([\d.]+) power · <b>Ready to evolve into (.+?)!<\/b>$/,'🧬 Rank $2 · ×$3 · <b>Ready → $4!</b>')
+      .replace(/^🧬 (Evolved|Final form) · Evo Rank (\d+) · ×([\d.]+) power · final form$/,'🧬 Final · Rank $2 · ×$3')
+      .replace(/^🧬 (Evolved|Final form) · Evo Rank (\d+) · ×([\d.]+) power · (.+?): (.+)$/,(x,a,r,p,n,req)=>'🧬 Rank '+r+' · ×'+p+' · → '+n+': '+req.replace(/Evo Rank (\d+) \(now \d+\)/,'Rank $1').replace(/Every slot's Tier-1 best ≥ wave ([\d,]+) \(now ([\d,]+)\)/,'T1 wave $1 (now $2)'));
+   s.innerHTML=h;return}
+  if(s.classList.contains('evkb'))return;
+  if(t.length>40&&!/^👑/.test(t)){s.classList.add('uxblurb');s.hidden=true}});
+ const ms=row.querySelector('.x123ms');if(ms)ms.textContent=ms.textContent.replace(/ · fully awakened$/,'').replace(/^No aura yet · next at Lv (\d+)$/,'Aura at Lv $1').replace(/^(✦ Aura [IVX]+) · [^·]+ · next at Lv (\d+)$/,'$1 · next Lv $2');
+ const col=[...row.children].find(x=>x.querySelector&&x.querySelector('button.buy')&&!x.classList.contains('tx'));if(col)col.classList.add('uxbtns')}
+// ---- sort + buy bars: one compact line; Sort button shows the current order
+function uxBars(pn){pn.querySelectorAll('.sortbar.x122col').forEach(sb=>{if(sb.dataset.ux)return;sb.dataset.ux='1';const k=sb.querySelector('.x122sx'),on=[...sb.querySelectorAll('.sb.on')].find(b=>b!==k&&!/dir$/.test(Object.keys(b.dataset)[0]||''));
+  if(k&&on){k.textContent='⇅ '+on.textContent.trim()+' ▾';on.classList.add('uxcur')}
+  const nx=sb.nextElementSibling;if(nx&&nx.classList.contains('sortbar')&&!sb.parentNode.classList.contains('uxbar')){const w=document.createElement('div');w.className='uxbar';sb.before(w);w.appendChild(sb);w.appendChild(nx)}})}
+// ---- pet ⓘ panel: per-row explanations collapse behind the row (tap to expand)
+function uxInfo(ov){ov.querySelectorAll('.x1231r').forEach(r=>{if(r.dataset.ux)return;r.dataset.ux='1';const h=r.querySelector(':scope>.x1231how');if(!h||h.classList.contains('x1231note'))return;r.classList.add('uxhow');const l=r.querySelector('.x1231l');if(l)l.insertAdjacentHTML('beforeend',' <span class="uxdot" aria-hidden="true">ⓘ</span>')})}
+// ---- readable minimum: any menu text under 12px is lifted to 12px (menus only, never the in-run HUD)
+function uxFont(R){const host=R===UI?UI.querySelector('.pn'):R;if(!host)return;host.querySelectorAll('*').forEach(e=>{if(e.dataset.uxf||e.closest('svg'))return;let tx=false;for(const n of e.childNodes)if(n.nodeType===3&&n.nodeValue.trim()){tx=true;break}if(!tx)return;e.dataset.uxf='1';const f=parseFloat(getComputedStyle(e).fontSize);if(f>0&&f<12)e.style.setProperty('font-size','12px','important')})}
+// ---- the pass
+function uxPass(){try{const roots=[UI,...document.querySelectorAll('.x1231ov,.evov')].filter(Boolean);
+ for(const R of roots){const pn=R.querySelector('.pn')||R.querySelector('.evcard')||R;
+  R.querySelectorAll('p,div,small').forEach(el=>{if(el.dataset.ux||el.children.length>40)return;const t=el.textContent.trim();if(t.length<30||t.length>600)return;const t2=t.replace(/^AUTO-ULT/,'');for(const[r,sh]of UXP){if(r.test(t2)){if(el.tagName==='DIV'&&el.querySelector('div'))break;uxCollapse(el,sh);break}}});
+  R.querySelectorAll('.row.arow').forEach(uxArmRow);R.querySelectorAll('.acard').forEach(uxArtCard);
+  if(/Pet Bay/i.test((R.querySelector('h1')||{}).textContent||''))R.querySelectorAll('.x123pc').forEach(uxPetRow);
+  uxFont(R);if(pn)uxBars(pn);if(R.classList&&R.classList.contains('x1231ov'))uxInfo(R);uxText(R)}}catch(e){console.error('uxPass',e)}}
+let UXQ=0;const UXO=new MutationObserver(()=>{if(UXQ)return;UXQ=1;queueMicrotask(()=>{UXQ=0;UXO.disconnect();try{uxPass()}finally{UXO.observe(document.body,{childList:true,subtree:true})}})});
+UXO.observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const i=t.closest('.uxi');if(i){e.stopPropagation();e.preventDefault();
+  if(i.classList.contains('uxd')){const c=i.closest('.acard'),d=c&&c.querySelector('.uxdesc');if(d){d.hidden=!d.hidden;i.setAttribute('aria-expanded',String(!d.hidden))}return}
+  const c=i.closest('.uxc');if(c){const f=c.querySelector('.uxf'),s=c.querySelector('.uxs');const open=f.hidden;f.hidden=!open;if(s)s.hidden=open;i.setAttribute('aria-expanded',String(open));c.classList.toggle('uxopen',open)}return}
+ const r=t.closest('.x1231r.uxhow');if(r&&!t.closest('button')){r.classList.toggle('uxopen')}},true);
+{const c=document.createElement('style');c.id='ux125css';c.textContent=`
+/* ---- panel + hierarchy */
+#ui [hidden],.x1231ov [hidden],.evov [hidden]{display:none!important}
+#ui .pn{padding:12px 12px 14px!important;border-radius:22px!important}
+#ui .pn h1{font-size:24px!important;line-height:1.08!important;margin:2px 0 6px!important;letter-spacing:.04em!important}
+#ui .pn>p{font-size:13px!important;line-height:1.35!important;margin:0 4px 8px!important}
+#ui .pn h3{font-size:15px!important;margin:8px 0 4px!important}
+/* ---- rows / cards: denser */
+#ui .row{padding:7px 8px!important;margin:5px 0!important;gap:8px!important;min-height:0!important}
+#ui .row .ic{font-size:24px!important;width:34px!important;min-width:34px!important}
+#ui .row .tx b{font-size:15px!important;line-height:1.2!important}
+#ui .row .tx small{font-size:12.5px!important;line-height:1.3!important;margin:1px 0!important}
+#ui .row .pbar{height:5px!important;margin:3px 0!important}
+#ui .buy{min-height:44px!important;min-width:64px!important;padding:6px 10px!important;font-size:14px!important;border-radius:14px!important}
+#ui .b{min-height:44px;padding:10px 12px!important;margin:7px 0!important;font-size:17px!important;border-radius:20px!important}
+#ui .b.uxsm,#ui .pn .tbody .b{font-size:15px!important}
+#ui .tab,#ui .x123tb{min-height:44px!important}
+#ui .tabs{margin:6px 0!important}#ui .tabs .tab{font-size:12.5px!important;padding:6px 2px!important}
+#ui .pn>.tab[data-asec],#ui .pn>button.tab[data-sec],#ui .pn .tab[data-asec]{font-size:15px!important;padding:8px 12px!important;margin:5px 0 3px!important}
+#ui .sb{min-height:44px!important;min-width:44px!important;padding:4px 10px!important;font-size:13px!important;border-radius:12px!important}
+#ui .sortbar{gap:4px!important;margin:4px 0!important;align-items:center!important;font-size:13px!important}
+#ui .uxbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:4px 0 6px}
+#ui .uxbar>.sortbar{margin:0!important;flex-wrap:nowrap}
+#ui .sortbar.x122col .sb.uxcur{display:none!important}
+#ui .gem{font-size:15px!important;padding:6px 12px!important}
+#ui .xb{min-width:44px!important;min-height:44px!important}
+/* ---- shared "now → next" + labels */
+.uxn{font-weight:800;color:#cfe3ff}.uxup{font-weight:900;color:#7dffb0}.uxmax{color:#ffd25e;font-weight:900}.uxlv{opacity:.8;white-space:nowrap}
+#ui small.uxline{font-size:13px!important;color:#e8f2ff!important;opacity:1!important}
+#ui .arow .buy{min-width:70px!important;padding:4px 6px!important;font-size:13px!important}#ui .arow .ic{width:26px!important;min-width:26px!important;flex:0 0 26px!important;font-size:20px!important}#ui .arow .fav{width:30px!important;flex:0 0 30px!important;min-height:44px}#ui .arow{gap:5px!important;padding-left:6px!important;padding-right:6px!important}#ui .arow .tx b{font-size:14.5px!important}#ui .arow .tx{flex:1 1 0!important;min-width:0!important}
+#ui .arow:has(.uxopen){height:auto!important}#ui small.uxsub .uxf:not([hidden]){display:inline;margin:0 0 0 4px}
+#ui small.uxsub{font-size:12px!important;opacity:.8!important}
+/* ---- ⓘ toggles */
+.uxi{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0 -4px 6px;padding:0;border-radius:50%;border:1.5px solid #8fd8ff;background:#0d1a2a;color:#bfeaff;font:900 14px/1 system-ui,sans-serif;vertical-align:middle;position:relative;cursor:pointer}
+.uxi::after{content:'';position:absolute;inset:-9px}
+.uxc .uxf:not([hidden]){display:block;margin-top:4px;font-size:12.5px;opacity:.9}.uxc [hidden]{display:none!important}.uxc.uxopen .uxi{background:#2a5ad9;color:#fff}
+.uxdot{display:inline-block;font-size:12px;opacity:.55;margin-left:2px}
+.x1231r.uxhow{cursor:pointer}.x1231r.uxhow>.x1231how{display:none}.x1231r.uxhow.uxopen>.x1231how{display:block}.x1231r.uxhow.uxopen .uxdot{opacity:1;color:#7fe3ff}
+.x1231pn .x1231r{padding:5px 0!important}.x1231pn .x1231sec{margin:8px 0 2px!important}
+/* ---- Armory / Artifacts */
+#ui .acard{padding:8px 8px!important;margin:6px 0!important;gap:8px!important;text-align:left!important;align-items:center!important}
+#ui .acard .aic{width:42px!important;height:42px!important;min-width:42px!important;font-size:24px!important}
+#ui .acard .tx{text-align:left!important}
+#ui .acard .tx>b{font-size:15px!important;display:block!important}
+#ui .acard .uxrar{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;line-height:1.1;margin:1px 0}
+#ui .acard .uxrar>div{display:inline-flex!important;align-items:center;gap:3px;margin:0!important;font-size:12px!important}
+#ui .acard .uxrar small{font-size:12px!important}
+#ui .acard .x17r3{font-size:12px!important;margin:1px 0!important}
+#ui .acard small{font-size:12.5px!important;line-height:1.3!important;margin:2px 0!important}
+#ui .acard small.uxdesc{color:#d8e6ff!important;opacity:.95}
+/* ---- Pet Bay */
+#ui .x123pc{flex-wrap:wrap!important;align-items:center!important}
+#ui .x123pc .x123pi{width:54px!important;height:54px!important;min-width:54px!important}
+#ui .x123pc .x123pi canvas{width:52px!important;height:52px!important}
+#ui .x123pc .tx{flex:1 1 0!important;min-width:0}
+#ui .x123pc .uxbtns{display:flex!important;flex-direction:row!important;flex:1 1 100%!important;gap:6px!important;justify-content:flex-end}
+#ui .x123pc .uxbtns .buy{flex:1 1 0;max-width:150px}
+#ui .x123ms{font-size:12px!important}#ui .evst,#ui .evkb{font-size:12px!important;margin-top:1px!important}
+/* ---- pause screen */
+#ui .piphelp{font-size:12px!important;margin:0 6px 4px!important;opacity:.75}
+#ui .pipbtn{margin:4px 0 0!important;padding:10px!important;font-size:16px!important}
+#ui .pn .tbody{max-height:calc(100vh - 340px)!important}
+#ui .x1231pb{font-size:14px!important;padding:8px 10px!important;min-height:44px!important}
+/* ---- settings groups, heroes, trinity, gear, progress */
+#ui .x122g,#ui .x122b{margin:6px 0!important}
+#ui .whsl{gap:4px!important}#ui .wha{padding:6px 8px!important;margin:6px 0!important}#ui .wha .t{font-size:12.5px!important}
+#ui .x123tier,#ui .x123tc{padding:8px!important;margin:6px 0!important}
+/* ---- dialogs */
+#ui .pn h1[style*="font-size:28px"],#ui .pn h1[style*="font-size:24px"]{font-size:22px!important}
+.evcard{padding:12px!important}.evreq{margin:6px 4px!important}
+/* readable minimum */
+#ui .pn small[style*="font-size:10px"],#ui .pn small[style*="font-size:11px"],#ui .pn span[style*="font-size:10px"],#ui .pn div[style*="font-size:11px"],#ui .pn div[style*="font-size:10px"]{font-size:12px!important}`;document.head.appendChild(c)}
 
 </script></body></html>
